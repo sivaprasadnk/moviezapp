@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:moviezapp/model/movie.complete.details.model.dart';
 import 'package:moviezapp/utils/extensions/build.context.extension.dart';
+import 'package:moviezapp/views/common/watch.providers.section.dart';
 import 'package:moviezapp/views/web/details/large/widgets/credit.details.dart';
 import 'package:moviezapp/views/web/details/large/widgets/movie.header.details.dart';
 import 'package:moviezapp/views/web/details/large/widgets/similar.movie.details.dart';
@@ -32,6 +33,15 @@ class MovieDetailsLargeNew extends StatelessWidget {
                 children: [
                   const SizedBox(height: 15),
                   OverviewDetails(overview: movieDetails.overview),
+                  if (movieDetails.provider != null &&
+                      movieDetails.provider!.hasAnyProviders) ...[
+                    const SizedBox(height: 30),
+                    WatchProvidersSection(
+                      provider: movieDetails.provider,
+                      regionName: context.moviesProvider.selectedRegion,
+                      isWeb: true,
+                    ),
+                  ],
                   if (movieDetails.actorsList.isNotEmpty &&
                       movieDetails.crewList.isNotEmpty)
                     const SizedBox(height: 40),

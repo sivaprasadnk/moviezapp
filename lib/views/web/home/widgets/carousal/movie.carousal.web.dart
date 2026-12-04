@@ -21,7 +21,7 @@ class MovieCarousalWeb extends StatefulWidget {
 }
 
 class _MovieCarousalWebState extends State<MovieCarousalWeb> {
-  final CarouselController controller = CarouselController();
+  final FlutterCarouselController controller = FlutterCarouselController();
 
   @override
   Widget build(BuildContext context) {
@@ -63,7 +63,7 @@ class _MovieCarousalWebState extends State<MovieCarousalWeb> {
                           ),
                         ).addMousePointer;
                       }).toList(),
-                      options: CarouselOptions(
+                      options: FlutterCarouselOptions(
                         controller: controller,
                         viewportFraction: 1,
                         autoPlay: true,

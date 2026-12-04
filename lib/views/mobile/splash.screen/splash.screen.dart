@@ -21,7 +21,8 @@ class _SplashScreenStateMobile extends State<SplashScreenMobile> {
       context.appProvider.updateMobileApp(true);
       context.appProvider.updateMobileWeb(false);
       context.moviesProvider.updateDataStatus(true);
-      context.moviesProvider.updateMoviesUrl();
+      await context.moviesProvider.updateMoviesUrl();
+      if (!mounted) return;
       if (FirebaseAuth.instance.currentUser == null) {
         await Dialogs.showGetStartedDialog(context);
       } else {

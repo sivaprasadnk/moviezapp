@@ -4,47 +4,53 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:moviezapp/app/mobile.app.dart';
 import 'package:moviezapp/app/web.app.dart';
-import 'package:moviezapp/firebase_options_test.dart';
+import 'package:moviezapp/firebase_options.dart';
 import 'package:moviezapp/utils/notification.service.dart';
-// import 'package:moviezapp/firebase_options.dart';
 //  flutter run -d chrome --web-renderer html --web-hostname localhost --web-port 5000
 //  flutter build web --web-renderer html --csp
 //  flutter build web --web-renderer html --release
 
 //  https://moviezapp-spverse.web.app/
-// flutter build appbundle --target=lib/app/main.dart --flavor prod
+// flutter build apk --target=lib/app/main.dart --flavor prod --split-per-abi --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/debug-info
+// flutter build appbundle --target=lib/app/main.dart --flavor prod --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/debug-info
 /*
 https://api.themoviedb.org/3/person/22226/movie_credits?api_key=8d5a3dfeea83619117402fc317d79d25
 */
 
-Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  // If you're going to use other Firebase services in the background, such as Firestore,
-  // make sure you call `initializeApp` before using other Firebase services.
-  await Firebase.initializeApp();
+Future<void> _ensureFirebaseInitialized() async {
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+  } on FirebaseException catch (e) {
+    if (e.code != 'duplicate-app') rethrow;
+  }
+}
 
+Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  await _ensureFirebaseInitialized();
   debugPrint("Handling a background message: ${message.messageId}");
 }
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // var isChromeExtension = (js.context.hasProperty('chrome') &&
-  //     js.context['chrome'].hasProperty('extension'));
-  // if (isChromeExtension) {
-  //   runApp(const ChromeApp());
-  // } else {
-  await Firebase.initializeApp(
-    name: 'moviezapp',
-    options: DefaultFirebaseOptionsTest.currentPlatform,
-  );
+  await _ensureFirebaseInitialized();
+
+  if (kIsWeb) {
+    final isMobileWeb = defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS;
+    runApp(WebApp(isMobileWeb: isMobileWeb));
+    return;
+  }
+
   if (defaultTargetPlatform == TargetPlatform.android ||
       defaultTargetPlatform == TargetPlatform.iOS) {
-    if (kIsWeb) {
-      runApp(const WebApp(isMobileWeb: true));
-    } else {
-      FirebaseMessaging.onBackgroundMessage(
-          _firebaseMessagingBackgroundHandler);
-      NotificationService.init();
-      runApp(const MobileApp());
+    FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+    try {
+      await NotificationService.init();
+    } catch (e) {
+      debugPrint("NotificationService.init failed: $e");
     }
+    runApp(const MobileApp());
   }
 }

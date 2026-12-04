@@ -21,7 +21,7 @@ class TvShowCarousalWeb extends StatefulWidget {
 }
 
 class _TvShowCarousalWebState extends State<TvShowCarousalWeb> {
-  final CarouselController controller = CarouselController();
+  final FlutterCarouselController controller = FlutterCarouselController();
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +64,7 @@ class _TvShowCarousalWebState extends State<TvShowCarousalWeb> {
                           ),
                         ).addMousePointer;
                       }).toList(),
-                      options: CarouselOptions(
+                      options: FlutterCarouselOptions(
                         controller: controller,
                         viewportFraction: 1,
                         autoPlay: true,

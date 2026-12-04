@@ -6,6 +6,7 @@ import 'package:moviezapp/utils/extensions/build.context.extension.dart';
 import 'package:moviezapp/utils/extensions/string.extensions.dart';
 import 'package:moviezapp/views/common/actors.list.dart';
 import 'package:moviezapp/views/common/section.title.dart';
+import 'package:moviezapp/views/common/watch.providers.section.dart';
 import 'package:moviezapp/views/mobile/home/page/movie.list/details/widgets/back.button.dart';
 import 'package:moviezapp/views/mobile/home/page/movie.list/details/widgets/backdrop.image.dart';
 import 'package:moviezapp/views/mobile/home/page/movie.list/details/widgets/bg.gradient.container.dart';
@@ -123,6 +124,14 @@ class _TvShowDetailsScreenState extends State<TvShowDetailsScreen> {
                             const SectionTitle(title: 'Story'),
                             const SizedBox(height: 20),
                             Text(show.overview),
+                            if (provider.tvWatchProvider != null &&
+                                provider.tvWatchProvider!.hasAnyProviders) ...[
+                              const SizedBox(height: 20),
+                              WatchProvidersSection(
+                                provider: provider.tvWatchProvider,
+                                regionName: provider.selectedRegion,
+                              ),
+                            ],
                             const SizedBox(height: 20),
                             if (!provider.actorsListLoading)
                               if (provider.actorsList.isNotEmpty)

@@ -3,14 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 class NotificationService {
-  ///
-  ///
   static FirebaseMessaging messaging = FirebaseMessaging.instance;
 
-  ///
-  ///
-  ///
-  static Future init() async {
+  static Future<void> init() async {
     NotificationSettings settings = await messaging.requestPermission(
       alert: true,
       announcement: false,
@@ -41,6 +36,9 @@ class NotificationService {
 
     await flutterLocalNotificationsPlugin.initialize(initializationSettings);
     FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
+      final notif = message.notification;
+      if (notif == null) return;
+
       const AndroidNotificationDetails androidNotificationDetails =
           AndroidNotificationDetails(
         'notification_channel_id',
@@ -54,8 +52,8 @@ class NotificationService {
           NotificationDetails(android: androidNotificationDetails);
       await flutterLocalNotificationsPlugin.show(
         0,
-        message.notification!.title,
-        message.notification!.body,
+        notif.title,
+        notif.body,
         notificationDetails,
         payload: 'item x',
       );

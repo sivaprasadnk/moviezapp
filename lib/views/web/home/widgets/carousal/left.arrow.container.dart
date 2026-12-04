@@ -10,7 +10,7 @@ class LeftArrowContainer extends StatelessWidget {
     required this.carousalIndex,
   });
 
-  final CarouselController controller;
+  final FlutterCarouselController controller;
   final int carousalIndex;
   @override
   Widget build(BuildContext context) {

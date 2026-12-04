@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -13,7 +12,6 @@ import 'package:moviezapp/utils/string.constants.dart';
 
 class AuthRepo {
   static final auth = FirebaseAuth.instance;
-  static FirebaseFunctions functions = FirebaseFunctions.instance;
   static final logger = Logger();
 
   /// register

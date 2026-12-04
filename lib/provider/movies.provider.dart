@@ -7,11 +7,13 @@ import 'package:moviezapp/model/genre.model.dart';
 import 'package:moviezapp/model/movie.complete.details.model.dart';
 import 'package:moviezapp/model/movie.dart';
 import 'package:moviezapp/model/movie.details.dart';
+import 'package:moviezapp/model/movie.watch.provider.dart';
 import 'package:moviezapp/model/related.video.model.dart';
 import 'package:moviezapp/model/social.media.model.dart';
 import 'package:moviezapp/model/tv.show.details.dart';
 import 'package:moviezapp/model/tv.shows.dart';
 import 'package:moviezapp/model/tvshow.complete.details.model.dart';
+import 'package:moviezapp/repo/movie/end.points.dart';
 import 'package:moviezapp/repo/movie/movie.repo.dart';
 import 'package:moviezapp/repo/movie/region.list.dart';
 import 'package:moviezapp/repo/user/user.repo.dart';
@@ -47,7 +49,7 @@ extension SortExt on SortBy {
 }
 
 class MoviesProvider extends ChangeNotifier {
-  String _moviesUrl = "";
+  String _moviesUrl = kDefaultMoviesUrl;
   String get moviesUrl => _moviesUrl;
   Future<void> updateMoviesUrl() async {
     _moviesUrl = await MovieRepo.getMoviesUrl();
@@ -116,14 +118,20 @@ class MoviesProvider extends ChangeNotifier {
     if (updateData) {
       _moviesListLoading = true;
       _moviesList = [];
-      if (moviesUrl.isEmpty) {
-        await updateMoviesUrl();
+      notifyListeners();
+      try {
+        if (moviesUrl.isEmpty) {
+          await updateMoviesUrl();
+        }
+        _moviesList = await MovieRepo.getMoviesList(
+            selectedRegion.regionCode, selectedPage, moviesUrl);
+      } catch (err) {
+        debugPrint('getMoviesList failed: $err');
+      } finally {
+        _moviesListLoading = false;
+        notifyListeners();
       }
-      _moviesList = await MovieRepo.getMoviesList(
-          selectedRegion.regionCode, selectedPage, moviesUrl);
-      _moviesListLoading = false;
     }
-    notifyListeners();
   }
 
   bool _isSearchEnabled = false;
@@ -202,8 +210,12 @@ class MoviesProvider extends ChangeNotifier {
     var videos = await getVideoList(id, "movie");
     // getSocialMediaLinks(id, "movie");
     var similar = await getSimilarMoviesList(id, isWeb);
-    var provider =
-        await MovieRepo.getWatchProviders(id, selectedRegion.regionCode);
+    var provider = await MovieRepo.getWatchProviders(
+      id,
+      selectedRegion.regionCode,
+      show: 'movie',
+    );
+    _movieWatchProvider = provider;
     var isFav = isGuest ? false : await checkIfMovieBookmarked(id);
     return MovieCompleteDetailsModel(
       movie: _selectedMovieDetails!,
@@ -302,7 +314,9 @@ class MoviesProvider extends ChangeNotifier {
 
   Future getTVGenres() async {
     _tvGenreList = await MovieRepo.getGenreList('tv');
-    _selectedTvGenre = _tvGenreList[0];
+    if (_tvGenreList.isNotEmpty) {
+      _selectedTvGenre = _tvGenreList[0];
+    }
     notifyListeners();
   }
 
@@ -331,10 +345,17 @@ class MoviesProvider extends ChangeNotifier {
     if (updateData) {
       _tvShowListLoading = true;
       _tvShowsList = [];
-      _tvShowsList = await MovieRepo.getTvShowsList(selectedRegion.regionCode);
-      _tvShowListLoading = false;
+      notifyListeners();
+      try {
+        _tvShowsList =
+            await MovieRepo.getTvShowsList(selectedRegion.regionCode);
+      } catch (err) {
+        debugPrint('getTvShowsList failed: $err');
+      } finally {
+        _tvShowListLoading = false;
+        notifyListeners();
+      }
     }
-    notifyListeners();
   }
 
   Future<TvShowCompleteDetailsModel> getCompleteTvShowDetails(int id) async {
@@ -345,6 +366,12 @@ class MoviesProvider extends ChangeNotifier {
     var videos = await getVideoList(id, "tv");
 
     // var similar = await getSimilarTvShowsList(id);
+    var provider = await MovieRepo.getWatchProviders(
+      id,
+      selectedRegion.regionCode,
+      show: 'tv',
+    );
+    _tvWatchProvider = provider;
     var isFav = false;
     return TvShowCompleteDetailsModel(
       tvShow: _selectedShowDetails!,
@@ -354,6 +381,7 @@ class MoviesProvider extends ChangeNotifier {
       overview: _selectedShowDetails!.overview,
       similarTvShowsList: [],
       videoList: videos,
+      provider: provider,
     );
   }
 
@@ -394,7 +422,7 @@ class MoviesProvider extends ChangeNotifier {
       } else if (type == TvShowType.popular) {
         _filteredTvShowsList =
             genre.getFilteredTvShowsList(_tvShowsList.popularShows(20));
-      } else if (type == TvShowType.popular) {
+      } else if (type == TvShowType.topRated) {
         _filteredTvShowsList =
             genre.getFilteredTvShowsList(_tvShowsList.topRatedShows(20));
       } else {
@@ -417,12 +445,36 @@ class MoviesProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  MovieWatchProvider? _movieWatchProvider;
+  MovieWatchProvider? get movieWatchProvider => _movieWatchProvider;
+
+  MovieWatchProvider? _tvWatchProvider;
+  MovieWatchProvider? get tvWatchProvider => _tvWatchProvider;
+
+  bool _tvWatchProviderLoading = false;
+  bool get tvWatchProviderLoading => _tvWatchProviderLoading;
+
+  Future<void> getTvWatchProviders(int id) async {
+    _tvWatchProviderLoading = true;
+    _tvWatchProvider = null;
+    notifyListeners();
+    _tvWatchProvider = await MovieRepo.getWatchProviders(
+      id,
+      selectedRegion.regionCode,
+      show: 'tv',
+    );
+    _tvWatchProviderLoading = false;
+    notifyListeners();
+  }
+
   Future getTvShowDetails(int id) async {
+    _tvWatchProvider = null;
     _selectedShowDetails = await MovieRepo.getTvShowDetails(id);
     getActorsList(id, 'tv');
     getVideoList(id, "tv");
     getSocialMediaLinks(id, "tv");
     getSimilarTvShowsList(id);
+    getTvWatchProviders(id);
     notifyListeners();
   }
 

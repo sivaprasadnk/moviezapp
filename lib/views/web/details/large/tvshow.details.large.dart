@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:moviezapp/model/tvshow.complete.details.model.dart';
 import 'package:moviezapp/utils/extensions/build.context.extension.dart';
+import 'package:moviezapp/views/common/watch.providers.section.dart';
 import 'package:moviezapp/views/web/details/large/widgets/credit.details.dart';
 import 'package:moviezapp/views/web/details/large/widgets/similar.show.details.dart';
 import 'package:moviezapp/views/web/details/large/widgets/story.details.dart';
@@ -38,6 +39,15 @@ class TvShowDetailsLarge extends StatelessWidget {
                     networkPath: tvShowDetails.tvShow.networkPath,
                     networks: tvShowDetails.tvShow.networks,
                   ),
+                  if (tvShowDetails.provider != null &&
+                      tvShowDetails.provider!.hasAnyProviders) ...[
+                    const SizedBox(height: 30),
+                    WatchProvidersSection(
+                      provider: tvShowDetails.provider,
+                      regionName: context.moviesProvider.selectedRegion,
+                      isWeb: true,
+                    ),
+                  ],
                   const SizedBox(height: 40),
                   OverviewDetails(
                     overview: tvShowDetails.overview,

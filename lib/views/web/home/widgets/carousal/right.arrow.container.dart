@@ -9,7 +9,7 @@ class RightArrowContainer extends StatelessWidget {
     required this.controller,
     required this.carousalIndex,
   });
-  final CarouselController controller;
+  final FlutterCarouselController controller;
   final int carousalIndex;
 
   @override

@@ -21,11 +21,10 @@ class MadeWithFlutterText extends StatelessWidget {
             color: Colors.grey,
           ),
         ),
-        const AvatarGlow(
+        AvatarGlow(
           glowColor: Colors.grey,
-          endRadius: 20.0,
-          showTwoGlows: false,
-          child: Icon(
+          glowCount: 1,
+          child: const Icon(
             Icons.favorite,
             color: Colors.red,
           ),

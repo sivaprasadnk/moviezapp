@@ -12,6 +12,7 @@ import 'package:moviezapp/views/common/bookmark.button.dart';
 import 'package:moviezapp/views/common/section.title.dart';
 import 'package:moviezapp/views/common/social.media.links.dart';
 import 'package:moviezapp/views/common/video.list.dart';
+import 'package:moviezapp/views/common/watch.providers.section.dart';
 import 'package:moviezapp/views/mobile/home/page/movie.list/details/widgets/back.button.dart';
 import 'package:moviezapp/views/mobile/home/page/movie.list/details/widgets/backdrop.image.dart';
 import 'package:moviezapp/views/mobile/home/page/movie.list/details/widgets/bg.gradient.container.dart';
@@ -176,6 +177,15 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
                                 const SizedBox(height: 20),
                               if (movieDetails!.overview.isNotEmpty)
                                 Text(movieDetails!.overview),
+                              if (movieDetails!.provider != null &&
+                                  movieDetails!.provider!.hasAnyProviders) ...[
+                                const SizedBox(height: 20),
+                                WatchProvidersSection(
+                                  provider: movieDetails!.provider,
+                                  regionName:
+                                      context.moviesProvider.selectedRegion,
+                                ),
+                              ],
                               const SizedBox(height: 20),
                               const SectionTitle(title: 'Cast'),
                               const SizedBox(height: 20),

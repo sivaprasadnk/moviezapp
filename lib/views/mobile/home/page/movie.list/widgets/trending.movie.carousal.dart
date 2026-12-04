@@ -77,7 +77,7 @@ class TrendingMovieCarousal extends StatelessWidget {
                                 ),
                               );
                             }).toList(),
-                            options: CarouselOptions(
+                            options: FlutterCarouselOptions(
                               viewportFraction: 1,
                               aspectRatio: 1.777,
                               enableInfiniteScroll: true,
@@ -133,7 +133,7 @@ class TrendingMovieCarousal extends StatelessWidget {
                                 ),
                               );
                             }).toList(),
-                            options: CarouselOptions(
+                            options: FlutterCarouselOptions(
                               viewportFraction: 1,
                               aspectRatio: 1.777,
                               enableInfiniteScroll: true,

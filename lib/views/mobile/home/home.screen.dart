@@ -1,6 +1,8 @@
+import 'dart:async';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:double_tap_to_exit/double_tap_to_exit.dart';
 import 'package:flutter/material.dart';
-import 'package:internet_connection_checker/internet_connection_checker.dart';
 import 'package:moviezapp/provider/app.provider.dart';
 import 'package:moviezapp/utils/extensions/build.context.extension.dart';
 import 'package:moviezapp/views/mobile/bottom.nav.bar.dart';
@@ -20,77 +22,99 @@ class HomeScreenMobile extends StatefulWidget {
 }
 
 class _HomeScreenMobileState extends State<HomeScreenMobile> {
-  DateTime? currentBackPressTime;
-  var isDeviceConnected = false;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
+  bool _isNoNetworkDialogOpen = false;
+
   @override
   void initState() {
-    WidgetsBinding.instance.addPostFrameCallback((timeStamp) async {
-      
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      updateData();
       checkNetwork();
     });
-    super.initState();
   }
 
-  checkNetwork() {
-    InternetConnectionChecker().onStatusChange.listen((status) {
-      if (mounted) {
-        switch (status) {
-          case InternetConnectionStatus.connected:
-            updateData();
-            break;
-          case InternetConnectionStatus.disconnected:
-            noNetworkDialog();
-            break;
-        }
-      }
+  @override
+  void dispose() {
+    _connectivitySub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> checkNetwork() async {
+    final connectivity = Connectivity();
+    final initial = await connectivity.checkConnectivity();
+    if (!mounted) return;
+    _handleConnectivity(initial, isInitial: true);
+
+    _connectivitySub = connectivity.onConnectivityChanged.listen((results) {
+      if (!mounted) return;
+      _handleConnectivity(results);
     });
   }
 
-  updateData() {
-    if (mounted) {
-      if (ModalRoute.of(context)?.isCurrent != true) {
-        context.pop();
+  void _handleConnectivity(
+    List<ConnectivityResult> results, {
+    bool isInitial = false,
+  }) {
+    final isOffline =
+        results.isEmpty || results.every((r) => r == ConnectivityResult.none);
+    if (isOffline) {
+      if (!_isNoNetworkDialogOpen) {
+        noNetworkDialog();
       }
-      if (context.moviesProvider.updateData) {
-        Future.wait([
-          context.moviesProvider.getMovieGenres(),
-          // context.moviesProvider.getTVGenres(),
-          context.moviesProvider.getMoviesList(),
-          // context.moviesProvider.getTvShowsList()
-        ]);
-      }
-      setVersion();
-      context.appProvider.updatedSelectedIndex(0);
+      return;
+    }
+
+    if (_isNoNetworkDialogOpen && mounted) {
+      Navigator.of(context, rootNavigator: true).pop();
+      _isNoNetworkDialogOpen = false;
+    }
+
+    if (!isInitial &&
+        (context.moviesProvider.moviesList.isEmpty ||
+            context.moviesProvider.updateData)) {
+      updateData();
     }
   }
 
-  noNetworkDialog() async {
-    if (mounted) {
-      await showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) {
-          return WillPopScope(
-            onWillPop: () async {
-              return false;
-            },
-            child: const AlertDialog(
-              title: Text('No internet connection !'),
-              content: Text(
-                "Make sure wifi or cellular data is turned on and then try again!",
-              ),
+  void updateData() {
+    if (!mounted) return;
+    if (context.moviesProvider.updateData) {
+      Future.wait([
+        context.moviesProvider.getMovieGenres(),
+        context.moviesProvider.getMoviesList(),
+      ]);
+    }
+    setVersion();
+    context.appProvider.updatedSelectedIndex(0);
+  }
+
+  Future<void> noNetworkDialog() async {
+    if (!mounted || _isNoNetworkDialogOpen) return;
+    _isNoNetworkDialogOpen = true;
+    await showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return PopScope(
+          canPop: false,
+          child: const AlertDialog(
+            title: Text('No internet connection !'),
+            content: Text(
+              "Make sure wifi or cellular data is turned on and then try again!",
             ),
-          );
-        },
-      );
-    }
+          ),
+        );
+      },
+    );
+    _isNoNetworkDialogOpen = false;
   }
 
-  setVersion() async {
+  Future<void> setVersion() async {
     PackageInfo packageInfo = await PackageInfo.fromPlatform();
     String version = packageInfo.version;
     String buildNumber = packageInfo.buildNumber;
-    if (context.mounted) {
+    if (mounted) {
       context.appProvider.updateVersion('$version.$buildNumber');
     }
   }
