@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:moviezapp/model/tvshow.complete.details.model.dart';
+import 'package:moviezapp/repo/movie/region.list.dart';
 import 'package:moviezapp/utils/extensions/build.context.extension.dart';
 import 'package:moviezapp/views/common/watch.providers.section.dart';
 import 'package:moviezapp/views/web/details/large/widgets/credit.details.dart';
@@ -44,7 +45,10 @@ class TvShowDetailsLarge extends StatelessWidget {
                     const SizedBox(height: 30),
                     WatchProvidersSection(
                       provider: tvShowDetails.provider,
+                      title: tvShowDetails.tvShow.name,
                       regionName: context.moviesProvider.selectedRegion,
+                      regionCode:
+                          context.moviesProvider.selectedRegion.regionCode,
                       isWeb: true,
                     ),
                   ],

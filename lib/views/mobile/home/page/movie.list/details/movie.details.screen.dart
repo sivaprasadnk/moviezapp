@@ -4,6 +4,7 @@ import 'package:moviezapp/model/genre.model.dart';
 import 'package:moviezapp/model/movie.complete.details.model.dart';
 import 'package:moviezapp/model/movie.details.dart';
 import 'package:moviezapp/provider/movies.provider.dart';
+import 'package:moviezapp/repo/movie/region.list.dart';
 import 'package:moviezapp/utils/extensions/build.context.extension.dart';
 import 'package:moviezapp/utils/extensions/int.extensions.dart';
 import 'package:moviezapp/utils/extensions/string.extensions.dart';
@@ -182,8 +183,11 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
                                 const SizedBox(height: 20),
                                 WatchProvidersSection(
                                   provider: movieDetails!.provider,
+                                  title: movie!.title,
                                   regionName:
                                       context.moviesProvider.selectedRegion,
+                                  regionCode: context
+                                      .moviesProvider.selectedRegion.regionCode,
                                 ),
                               ],
                               const SizedBox(height: 20),

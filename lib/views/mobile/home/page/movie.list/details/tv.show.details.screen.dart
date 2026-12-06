@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:moviezapp/model/genre.model.dart';
 import 'package:moviezapp/provider/movies.provider.dart';
+import 'package:moviezapp/repo/movie/region.list.dart';
 import 'package:moviezapp/utils/extensions/build.context.extension.dart';
 import 'package:moviezapp/utils/extensions/string.extensions.dart';
 import 'package:moviezapp/views/common/actors.list.dart';
@@ -129,7 +130,9 @@ class _TvShowDetailsScreenState extends State<TvShowDetailsScreen> {
                               const SizedBox(height: 20),
                               WatchProvidersSection(
                                 provider: provider.tvWatchProvider,
+                                title: show.name,
                                 regionName: provider.selectedRegion,
+                                regionCode: provider.selectedRegion.regionCode,
                               ),
                             ],
                             const SizedBox(height: 20),

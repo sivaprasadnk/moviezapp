@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moviezapp/model/movie.watch.provider.dart';
+import 'package:moviezapp/model/watch.provider.dart';
 import 'package:moviezapp/repo/movie/movie.repo.dart';
 
 void main() {
@@ -102,6 +103,65 @@ void main() {
       expect(result, isNotNull);
       expect(result!.hasAnyProviders, isTrue);
       expect(result.categories, isNotEmpty);
+    });
+  });
+
+  group('WatchProvider.resolveWatchUrl', () {
+    const blockedTmdbLink =
+        'https://www.themoviedb.org/movie/564701-lusipher/watch?locale=IN';
+
+    test('maps Prime Video, Netflix, and JioHotstar to direct OTT URLs', () {
+      final prime = WatchProvider(providerName: 'Amazon Prime Video');
+      final netflix = WatchProvider(providerName: 'Netflix');
+      final hotstar = WatchProvider(providerName: 'JioHotstar');
+
+      expect(
+        prime.resolveWatchUrl(
+          title: 'Lucifer',
+          regionCode: 'IN',
+          fallbackTmdbLink: blockedTmdbLink,
+        ),
+        equals('https://www.primevideo.com/search/ref=atv_nb_sug?phrase=Lucifer'),
+      );
+      expect(
+        netflix.resolveWatchUrl(
+          title: 'Lucifer',
+          regionCode: 'IN',
+          fallbackTmdbLink: blockedTmdbLink,
+        ),
+        equals('https://www.netflix.com/search?q=Lucifer'),
+      );
+      expect(
+        hotstar.resolveWatchUrl(
+          title: 'Lucifer',
+          regionCode: 'IN',
+          fallbackTmdbLink: blockedTmdbLink,
+        ),
+        equals('https://www.hotstar.com/in/explore?search_query=Lucifer'),
+      );
+    });
+
+    test('falls back to JustWatch IN instead of blocked themoviedb.org', () {
+      final sonyLiv = WatchProvider(providerName: 'Sony Liv');
+      final url = sonyLiv.resolveWatchUrl(
+        title: 'Lucifer',
+        regionCode: 'IN',
+        fallbackTmdbLink: blockedTmdbLink,
+      );
+
+      expect(url, equals('https://www.justwatch.com/in/search?q=Lucifer'));
+      expect(url.contains('themoviedb.org'), isFalse);
+    });
+
+    test('extracts slug and locale when title and regionCode are omitted', () {
+      final provider = WatchProvider(providerName: 'Sony Liv');
+      final url = provider.resolveWatchUrl(
+        title: '',
+        fallbackTmdbLink: blockedTmdbLink,
+      );
+
+      expect(url, equals('https://www.justwatch.com/in/search?q=lusipher'));
+      expect(url.contains('themoviedb.org'), isFalse);
     });
   });
 }
