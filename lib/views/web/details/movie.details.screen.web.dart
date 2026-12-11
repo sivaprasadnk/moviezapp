@@ -9,7 +9,7 @@ import 'package:moviezapp/views/web/home/widgets/web.scaffold.dart';
 class MovieDetailsScreenWeb extends StatefulWidget {
   static const routeName = "/movie/";
 
-  const MovieDetailsScreenWeb({Key? key}) : super(key: key);
+  const MovieDetailsScreenWeb({super.key});
 
   @override
   State<MovieDetailsScreenWeb> createState() => _MovieDetailsScreenWebState();
@@ -18,28 +18,32 @@ class MovieDetailsScreenWeb extends StatefulWidget {
 class _MovieDetailsScreenWebState extends State<MovieDetailsScreenWeb> {
   bool isLoading = true;
   MovieCompleteDetailsModel? movie;
+
   @override
   void initState() {
-    WidgetsBinding.instance.addPostFrameCallback((timeStamp) async {
-      await context.moviesProvider
-          .getCompleteMovieDetails(
-        Uri.base.id,
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final id = resolveMediaIdFromRoute(
+        context,
+        fallbackId: context.moviesProvider.selectedMovie.id,
+      );
+      final value = await context.moviesProvider.getCompleteMovieDetails(
+        id,
         !context.isMobileApp,
         isGuest: context.isGuestUser,
-      )
-          .then((value) {
+      );
+      if (!mounted) return;
+      setState(() {
         movie = value;
         isLoading = false;
-        setState(() {});
       });
     });
-    super.initState();
   }
 
   @override
   Widget build(BuildContext context) {
     return WebScaffold(
-      body: !isLoading
+      body: !isLoading && movie != null
           ? SingleChildScrollView(
               child: MovieDetailsLargeNew(
                 movieDetails: movie!,

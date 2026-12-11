@@ -10,8 +10,8 @@ import 'large/tvshow.details.large.dart';
 class TvShowDetailsScreenWeb extends StatefulWidget {
   static const routeName = "/tvshow/";
 
-  const TvShowDetailsScreenWeb({Key? key}) : super(key: key);
-  
+  const TvShowDetailsScreenWeb({super.key});
+
   @override
   State<TvShowDetailsScreenWeb> createState() => _TvShowDetailsScreenWebState();
 }
@@ -19,24 +19,31 @@ class TvShowDetailsScreenWeb extends StatefulWidget {
 class _TvShowDetailsScreenWebState extends State<TvShowDetailsScreenWeb> {
   bool isLoading = true;
   TvShowCompleteDetailsModel? show;
+
   @override
   void initState() {
-    WidgetsBinding.instance.addPostFrameCallback((timeStamp) async {
-      await context.moviesProvider
-          .getCompleteTvShowDetails(Uri.base.id)
-          .then((value) {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final id = resolveMediaIdFromRoute(
+        context,
+        fallbackId: context.moviesProvider.selectedTvShow.id,
+      );
+      final value = await context.moviesProvider.getCompleteTvShowDetails(
+        id,
+        isGuest: context.isGuestUser,
+      );
+      if (!mounted) return;
+      setState(() {
         show = value;
         isLoading = false;
-        setState(() {});
       });
     });
-    super.initState();
   }
 
   @override
   Widget build(BuildContext context) {
     return WebScaffold(
-      body: !isLoading
+      body: !isLoading && show != null
           ? SingleChildScrollView(
               child: TvShowDetailsLarge(
                 tvShowDetails: show!,
@@ -46,35 +53,3 @@ class _TvShowDetailsScreenWebState extends State<TvShowDetailsScreenWeb> {
     );
   }
 }
-
-
-
-
-
-
-
-// import 'package:flutter/material.dart';
-// import 'package:moviezapp/utils/extensions/build.context.extension.dart';
-// import 'package:moviezapp/views/web/details/large/tvshow.details.large.dart';
-// import 'package:moviezapp/views/web/home/widgets/web.scaffold.dart';
-
-// class TvShowDetailsScreenWeb extends StatelessWidget {
-//   static const routeName = "/tvshow/";
-
-//   const TvShowDetailsScreenWeb({super.key});
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return WillPopScope(
-//       onWillPop: () async {
-//         context.goWebHome();
-//         return true;
-//       },
-//       child: const WebScaffold(
-//         body: SingleChildScrollView(
-//           child: TvShowDetailsLarge(),
-//         ),
-//       ),
-//     );
-//   }
-// }

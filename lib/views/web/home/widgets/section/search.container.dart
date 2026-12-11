@@ -7,7 +7,7 @@ class SearchContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    var label = ' Search movies here ..';
+    var label = ' Search movies, TV shows, actors...';
     if (context.width < 935) {
       label = "Search here ...";
     }

@@ -45,6 +45,7 @@ class AuthProvider extends ChangeNotifier {
       updateGuestUser(false);
 
       await AuthRepo.register(emailAddress, password, userName);
+      await UserRepo.syncGuestListsToFirestore();
       if (context.mounted) {
         context.pop();
         if (context.isMobileApp) {
@@ -89,8 +90,11 @@ class AuthProvider extends ChangeNotifier {
       var accountType = await AuthRepo.checkIfEmailIdRegistered(emailAddress);
       if (accountType.isNotEmpty) {
         if (accountType == AccountType.emailPassword.value) {
-          await AuthRepo.signIn(emailAddress, password).then((userCredential) {
+          await AuthRepo.signIn(emailAddress, password)
+              .then((userCredential) async {
             if (userCredential != null) {
+              await UserRepo.syncGuestListsToFirestore();
+              if (!context.mounted) return;
               context.pop();
               updateGuestUser(false);
               if (isApp) {
@@ -254,7 +258,7 @@ class AuthProvider extends ChangeNotifier {
       User? user = await AuthRepo.signInWithGoogle(context: context);
 
       if (user != null) {
-
+        await UserRepo.syncGuestListsToFirestore();
         updateGuestUser(false);
         if (context.mounted) {
           context.authProvider.updateGuestUser(false);
@@ -294,6 +298,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       User? user = await AuthRepo.signInWithFacebook(context: context);
       if (user != null) {
+        await UserRepo.syncGuestListsToFirestore();
         updateGuestUser(false);
         if (context.mounted) {
           context.authProvider.updateGuestUser(false);

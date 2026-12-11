@@ -3,7 +3,6 @@ import 'package:flutter_carousel_widget/flutter_carousel_widget.dart';
 import 'package:moviezapp/model/movie.dart';
 import 'package:moviezapp/model/tv.shows.dart';
 import 'package:moviezapp/provider/movies.provider.dart';
-import 'package:moviezapp/utils/dialogs.dart';
 import 'package:moviezapp/utils/extensions/build.context.extension.dart';
 import 'package:moviezapp/views/common/carousal.indicator.dart';
 import 'package:moviezapp/views/common/loading.shimmer.dart';
@@ -115,16 +114,12 @@ class TrendingMovieCarousal extends StatelessWidget {
                                 .map((movie) {
                               return GestureDetector(
                                 onTap: () {
-                                  Dialogs.showLoader(context: context);
-
-                                  provider
-                                      .getTvShowDetails(movie.id)
-                                      .then((value) {
-                                    context.pop();
-
-                                    Navigator.pushNamed(
-                                        context, TvShowDetailsScreen.routeName);
-                                  });
+                                  provider.updateSelectedTvShow(movie);
+                                  Navigator.pushNamed(
+                                    context,
+                                    TvShowDetailsScreen.routeName,
+                                    arguments: movie.id,
+                                  );
                                 },
                                 child: CarousalMovieItem(
                                   backdropImage: movie.backdropPath,

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:moviezapp/provider/app.provider.dart';
-import 'package:moviezapp/utils/dialogs.dart';
 import 'package:moviezapp/utils/extensions/build.context.extension.dart';
 import 'package:moviezapp/views/mobile/bottom.nav.bar.item.dart';
 import 'package:provider/provider.dart';
@@ -27,48 +26,42 @@ class BottomNavBar extends StatelessWidget {
               },
             ),
             BottomNavBarItem(
-              icon: Icons.search,
-              name: 'Search',
+              icon: Icons.explore,
+              name: 'Discover',
               isSelected: provider.selectedIndex == 1,
               onTap: () {
-                context.moviesProvider.updateQuery('');
                 provider.updatedSelectedIndex(1);
               },
             ),
             BottomNavBarItem(
-              icon: Icons.favorite,
-              name: 'Favourites',
+              icon: Icons.search,
+              name: 'Search',
               isSelected: provider.selectedIndex == 2,
-              onTap: () async {
+              onTap: () {
                 provider.updatedSelectedIndex(2);
-                if (!context.isGuestUser) {
-                  getBookmarks(context);
-                } else {
-                  context.userProvider.clearList();
-                }
+              },
+            ),
+            BottomNavBarItem(
+              icon: Icons.bookmarks,
+              name: 'My Lists',
+              isSelected: provider.selectedIndex == 3,
+              onTap: () {
+                provider.updatedSelectedIndex(3);
+                context.userProvider
+                    .loadAllSavedLists(isGuest: context.isGuestUser);
               },
             ),
             BottomNavBarItem(
               icon: Icons.person,
               name: 'Profile',
-              isSelected: provider.selectedIndex == 3,
+              isSelected: provider.selectedIndex == 4,
               onTap: () {
-                provider.updatedSelectedIndex(3);
+                provider.updatedSelectedIndex(4);
               },
             ),
           ],
         ),
       );
-    });
-  }
-
-  getBookmarks(BuildContext context) async {
-    Dialogs.showLoader(context: context);
-    await context.userProvider.getBookmarkedMovies(context).then((value) async {
-      debugPrint("bookmarked data fetched");
-      await context.userProvider.getBookmarkedShows(context).then((value) {
-        context.pop();
-      });
     });
   }
 }

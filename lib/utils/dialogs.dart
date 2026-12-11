@@ -6,6 +6,7 @@ import 'package:in_app_update/in_app_update.dart';
 import 'package:moviezapp/model/actor.details.model.dart';
 import 'package:moviezapp/model/genre.model.dart';
 import 'package:moviezapp/model/movie.dart';
+import 'package:moviezapp/model/tv.shows.dart';
 import 'package:moviezapp/provider/movies.provider.dart';
 import 'package:moviezapp/utils/extensions/build.context.extension.dart';
 import 'package:moviezapp/utils/extensions/string.extensions.dart';
@@ -15,7 +16,9 @@ import 'package:moviezapp/views/common/custom.cache.image.dart';
 import 'package:moviezapp/views/common/section.title.dart';
 import 'package:moviezapp/views/mobile/home/home.screen.dart';
 import 'package:moviezapp/views/mobile/home/page/movie.list/all.movies/all.movies.screen.dart';
+import 'package:moviezapp/views/mobile/home/page/movie.list/all.movies/all.tv.shows.screen.dart';
 import 'package:moviezapp/views/web/movie.list/movie.list.screen.web.dart';
+import 'package:moviezapp/views/web/movie.list/tv.show.list.screen.web.dart';
 import 'package:provider/provider.dart';
 import 'package:universal_html/html.dart' as html;
 import 'package:url_launcher/url_launcher.dart';
@@ -604,18 +607,120 @@ class Dialogs {
     );
   }
 
+  static Future<void> openPlayStoreForReview(BuildContext context) async {
+    final Uri marketUri = Uri.parse('market://details?id=$kPackageName');
+    final Uri webUri = Uri.parse(kPlayStoreLink);
+
+    try {
+      if (context.isMobileApp && await canLaunchUrl(marketUri)) {
+        await launchUrl(
+          marketUri,
+          mode: LaunchMode.externalApplication,
+        );
+        return;
+      }
+      final bool launched = await launchUrl(
+        webUri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched && context.mounted) {
+        context.showSnackbar('Could not open Google Play Store.');
+      }
+    } catch (_) {
+      if (context.mounted) {
+        context.showSnackbar('Could not open Google Play Store.');
+      }
+    }
+  }
+
+  static Future<void> showRateAppDialog(BuildContext context) async {
+    final BuildContext outerContext = context;
+    await showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: dialogContext.bgColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          title: const SectionTitle(
+            title: 'Rate & Review',
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(
+                  5,
+                  (_) => const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 2),
+                    child: Icon(
+                      Icons.star_rounded,
+                      color: Colors.amber,
+                      size: 30,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Enjoying MoviezApp? Confirm below to open the Google Play Store and leave a rating & review.',
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.4,
+                  color: dialogContext.highlightColor.withValues(alpha: 0.8),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                dialogContext.pop();
+              },
+              child: Text(
+                'Cancel',
+                style: TextStyle(
+                  color: dialogContext.highlightColor.withValues(alpha: 0.7),
+                ),
+              ),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
+                ),
+              ),
+              onPressed: () {
+                dialogContext.pop();
+                openPlayStoreForReview(outerContext);
+              },
+              child: const Text('Rate on Play Store'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   static showFeedbackDialog(BuildContext context, int currentRating) async {
+    final BuildContext outerContext = context;
     await showDialog(
       context: context,
       builder: (context) {
         int newRating = currentRating;
-        return AlertDialog(
-          title: const SectionTitle(
-            title: 'Give Feedback !',
-          ),
-          content: StatefulBuilder(builder: (context, setState) {
-            return SizedBox(
-              width: context.width * 0.19,
+        return StatefulBuilder(builder: (context, setState) {
+          return AlertDialog(
+            backgroundColor: context.bgColor,
+            title: const SectionTitle(
+              title: 'Give Feedback !',
+            ),
+            content: SizedBox(
+              width: context.isMobileApp ? null : context.width * 0.19,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -629,56 +734,60 @@ class Dialogs {
                     ),
                     onRatingUpdate: (rating) {
                       context.userProvider.updateRating(rating.toInt());
-                      if (rating > 3) {
-                        if (context.isMobileApp) {
-                          // StoreRedirect.redirect(
-                          //   androidAppId: kPackageName,
-                          // );
-                        }
-                      }
                       newRating = rating.toInt();
                       setState(() {});
                     },
                   ),
-
-                  // if(newRating>3)
+                  if (newRating > 0 && context.isMobileApp) ...[
+                    const SizedBox(height: 14),
+                    Text(
+                      'Would you also like to rate & review us on the Google Play Store?',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: context.highlightColor.withValues(alpha: 0.75),
+                      ),
+                    ),
+                  ],
                 ],
               ),
-            );
-          }),
-          actions: [
-            Padding(
-              padding: const EdgeInsets.all(12.0),
-              child: GestureDetector(
-                onTap: () {
-                  context.pop();
-                  if (newRating > 3 && context.isMobileApp) {}
-                },
-                child: const Text(
-                  'Close',
-                  style: TextStyle(
-                    color: Colors.black,
-                  ),
-                ),
-              ).addMousePointer,
             ),
-            // Padding(
-            //   padding: const EdgeInsets.all(12.0),
-            //   child: GestureDetector(
-            //     onTap: () {
-            //       context.pop();
-            //     },
-            //     child: const Text(
-            //       'Update',
-            //       style: TextStyle(
-            //         color: Colors.black,
-            //       ),
-            //     ),
-            //   ).addMousePointer,
-            // ),
-            const SizedBox(width: 10),
-          ],
-        );
+            actions: [
+              Padding(
+                padding: const EdgeInsets.all(12.0),
+                child: GestureDetector(
+                  onTap: () {
+                    context.pop();
+                  },
+                  child: Text(
+                    'Close',
+                    style: TextStyle(
+                      color: context.highlightColor,
+                    ),
+                  ),
+                ).addMousePointer,
+              ),
+              if (newRating > 0 && context.isMobileApp)
+                Padding(
+                  padding: const EdgeInsets.all(12.0),
+                  child: GestureDetector(
+                    onTap: () {
+                      context.pop();
+                      showRateAppDialog(outerContext);
+                    },
+                    child: const Text(
+                      'Rate on Play Store',
+                      style: TextStyle(
+                        color: Colors.red,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ).addMousePointer,
+                ),
+              const SizedBox(width: 10),
+            ],
+          );
+        });
       },
     );
   }
@@ -856,6 +965,49 @@ class Dialogs {
                                   ],
                                 ),
                               ).addMousePointer,
+                              GestureDetector(
+                                onTap: () async {
+                                  var provider = context.moviesProvider;
+                                  await provider.ensureGenresLoaded();
+                                  final shows =
+                                      await provider.getActorTvShows(actor.id!);
+                                  provider.updateFilmographyTvShowsList(shows);
+                                  provider.updateTvShowGenre(
+                                    Genre(id: 0, name: 'All'),
+                                    TvShowType.filmography,
+                                  );
+                                  if (!context.mounted) return;
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => TvShowListScreenWeb(
+                                        isMobileWeb: false,
+                                        showType: TvShowType.filmography,
+                                        title: '${actor.name} TV Credits',
+                                        genreList: provider.tvGenreList
+                                            .tvGenres(shows),
+                                      ),
+                                    ),
+                                  );
+                                },
+                                child: Row(
+                                  children: [
+                                    Text(
+                                      "View TV Credits",
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 15,
+                                        color: context.primaryColor,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Icon(
+                                      Icons.tv,
+                                      color: context.primaryColor,
+                                    )
+                                  ],
+                                ),
+                              ).addMousePointer,
                             ],
                           ),
                         ),
@@ -949,6 +1101,49 @@ class Dialogs {
                               const SizedBox(width: 10),
                               Icon(
                                 Icons.arrow_circle_right_outlined,
+                                color: context.primaryColor,
+                              )
+                            ],
+                          ),
+                        ).addMousePointer,
+                        GestureDetector(
+                          onTap: () async {
+                            var provider = context.moviesProvider;
+                            await provider.ensureGenresLoaded();
+                            final shows =
+                                await provider.getActorTvShows(actor.id!);
+                            provider.updateFilmographyTvShowsList(shows);
+                            provider.updateTvShowGenre(
+                              Genre(id: 0, name: 'All'),
+                              TvShowType.filmography,
+                            );
+                            if (!context.mounted) return;
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => TvShowListScreenWeb(
+                                  isMobileWeb: false,
+                                  showType: TvShowType.filmography,
+                                  title: '${actor.name} TV Credits',
+                                  genreList:
+                                      provider.tvGenreList.tvGenres(shows),
+                                ),
+                              ),
+                            );
+                          },
+                          child: Row(
+                            children: [
+                              Text(
+                                "View TV Credits",
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                  color: context.primaryColor,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Icon(
+                                Icons.tv,
                                 color: context.primaryColor,
                               )
                             ],
@@ -1128,6 +1323,47 @@ class Dialogs {
                         const SizedBox(width: 10),
                         Icon(
                           Icons.arrow_circle_right_outlined,
+                          color: context.primaryColor,
+                        )
+                      ],
+                    ),
+                  ).addMousePointer,
+                  const SizedBox(height: 14),
+                  GestureDetector(
+                    onTap: () async {
+                      var provider = context.moviesProvider;
+                      await provider.ensureGenresLoaded();
+                      final shows = await provider.getActorTvShows(actor.id!);
+                      provider.updateFilmographyTvShowsList(shows);
+                      provider.updateTvShowGenre(
+                        Genre(id: 0, name: 'All'),
+                        TvShowType.filmography,
+                      );
+                      if (!context.mounted) return;
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => AllTvShowsScreen(
+                            title: '${actor.name} TV Credits',
+                            type: TvShowType.filmography,
+                            genreList: provider.tvGenreList.tvGenres(shows),
+                          ),
+                        ),
+                      );
+                    },
+                    child: Row(
+                      children: [
+                        Text(
+                          "View TV Credits",
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                            color: context.primaryColor,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Icon(
+                          Icons.tv,
                           color: context.primaryColor,
                         )
                       ],

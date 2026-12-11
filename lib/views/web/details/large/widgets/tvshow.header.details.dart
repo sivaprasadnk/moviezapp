@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:moviezapp/model/genre.model.dart';
 import 'package:moviezapp/model/tvshow.complete.details.model.dart';
 import 'package:moviezapp/utils/extensions/build.context.extension.dart';
+import 'package:moviezapp/views/common/bookmark.button.dart';
 import 'package:moviezapp/views/web/details/large/widgets/backdop.image.dart';
 import 'package:moviezapp/views/web/details/large/widgets/bg.gradient.dart';
 import 'package:moviezapp/views/web/details/large/widgets/play.trailer.text.button.dart';
@@ -22,21 +23,19 @@ class _TvShowHeaderDetailsState extends State<TvShowHeaderDetails> {
 
   @override
   void initState() {
-    Future.delayed(const Duration(seconds: 1)).then((value) async {
-      if (context.isGuestUser) {
-        _isVisible = true;
-        setState(() {});
-      } else {
-        await context.userProvider
-            .checkIfTvShowBookmarked(context.tvShowId)
-            .then((value) {
-          isBookmarked = value;
-          _isVisible = true;
-          setState(() {});
-        });
-      }
-    });
     super.initState();
+    isBookmarked = widget.tvShowDetails.isFavourite;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final value = await context.userProvider.checkIfTvShowBookmarked(
+        widget.tvShowDetails.tvShow.id,
+        isGuest: context.isGuestUser,
+      );
+      if (!mounted) return;
+      setState(() {
+        isBookmarked = value;
+        _isVisible = true;
+      });
+    });
   }
 
   @override
@@ -46,7 +45,7 @@ class _TvShowHeaderDetailsState extends State<TvShowHeaderDetails> {
       children: [
         Container(
           color: const Color.fromRGBO(26, 26, 26, 1),
-          height: context.height * 0.6,
+          height: context.height * 0.6 + 55,
           width: double.infinity,
         ),
         Positioned.fill(
@@ -100,8 +99,8 @@ class _TvShowHeaderDetailsState extends State<TvShowHeaderDetails> {
                     color: Colors.white,
                   ),
                 ),
-                const SizedBox(width: 8),
-                if (show.releaseDate.isNotEmpty)
+                if (show.numberOfSeasons > 0) ...[
+                  const SizedBox(width: 8),
                   Container(
                     height: 5,
                     width: 5,
@@ -110,7 +109,16 @@ class _TvShowHeaderDetailsState extends State<TvShowHeaderDetails> {
                       color: Colors.white,
                     ),
                   ),
-                const SizedBox(width: 8),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${show.numberOfSeasons} Seasons',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -147,7 +155,7 @@ class _TvShowHeaderDetailsState extends State<TvShowHeaderDetails> {
                       style: TextStyle(
                         fontWeight: FontWeight.w500,
                         fontSize: 14,
-                        color: Colors.white.withOpacity(0.6),
+                        color: Colors.white.withValues(alpha: 0.6),
                       ),
                     )
                   ],
@@ -156,25 +164,31 @@ class _TvShowHeaderDetailsState extends State<TvShowHeaderDetails> {
             ),
           ),
         ),
-        Positioned.fill(
-          left: context.width * 0.1 + 335,
-          top: 200,
-          child: const Align(
-            alignment: Alignment.topLeft,
-            child: PlayTrailerTextButton(
-              isMobile: false,
+        if (widget.tvShowDetails.videoList.isNotEmpty)
+          Positioned.fill(
+            left: context.width * 0.1 + 335,
+            top: 200,
+            child: const Align(
+              alignment: Alignment.topLeft,
+              child: PlayTrailerTextButton(
+                isMobile: false,
+              ),
             ),
           ),
-        ),
         Positioned.fill(
           left: context.width * 0.1 + 335,
           bottom: 40,
           child: Align(
             alignment: Alignment.bottomLeft,
             child: AnimatedOpacity(
-              duration: const Duration(seconds: 1),
+              duration: const Duration(milliseconds: 500),
               opacity: _isVisible ? 1 : 0,
-                child: const SizedBox.shrink()
+              child: BookMarkButton(
+                isMovie: false,
+                tvShow: show,
+                width: context.width * 0.25,
+                isBookmarked: isBookmarked,
+              ),
             ),
           ),
         ),

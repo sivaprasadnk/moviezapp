@@ -7,13 +7,18 @@ import 'package:http/http.dart' as http;
 import 'package:logger/logger.dart';
 import 'package:moviezapp/model/actor.details.model.dart';
 import 'package:moviezapp/model/actors.model.dart';
+import 'package:moviezapp/model/collection.model.dart';
 import 'package:moviezapp/model/credits.model.dart';
 import 'package:moviezapp/model/crew.model.dart';
+import 'package:moviezapp/model/discover.filter.model.dart';
 import 'package:moviezapp/model/genre.model.dart';
+import 'package:moviezapp/model/images.model.dart';
 import 'package:moviezapp/model/movie.dart';
 import 'package:moviezapp/model/movie.details.dart';
 import 'package:moviezapp/model/movie.watch.provider.dart';
 import 'package:moviezapp/model/related.video.model.dart';
+import 'package:moviezapp/model/review.model.dart';
+import 'package:moviezapp/model/season.episode.model.dart';
 import 'package:moviezapp/model/social.media.model.dart';
 import 'package:moviezapp/model/tv.show.details.dart';
 import 'package:moviezapp/model/tv.shows.dart';
@@ -116,9 +121,7 @@ class MovieRepo {
     for (var i in rawList) {
       if (i is Map) {
         final data = Map<String, dynamic>.from(i);
-        if (data['backdrop_path'] != null &&
-            data['poster_path'] != null &&
-            data['genre_ids'] != null) {
+        if (data['poster_path'] != null) {
           list.add(Movie.fromJson(data, type));
         }
       }
@@ -152,6 +155,7 @@ class MovieRepo {
         return '${kBaseUrl}movie/$id/similar?api_key=$apiKey';
       case MovieType.bookmarks:
       case MovieType.filmography:
+      case MovieType.discover:
         return null;
     }
   }
@@ -191,7 +195,8 @@ class MovieRepo {
     String? query,
     String? sortBy,
   }) async {
-    final effectiveUrl = url.trim().isNotEmpty ? url.trim() : kDefaultMoviesUrl;
+    final effectiveUrl =
+        url.trim().isNotEmpty ? url.trim() : kDefaultMoviesUrl;
     List<Movie> list = [];
     try {
       final params1 = <String, String>{
@@ -237,19 +242,57 @@ class MovieRepo {
 
   /// movies
 
-  static Future<MovieDetails?> getMovieDetails(int id) async {
+  static Future<MovieDetails?> getMovieDetails(int id,
+      {String regionCode = 'IN'}) async {
     MovieDetails? movie;
     try {
-      var url = "${kBaseUrl}movie/$id?api_key=$apiKey";
+      var url =
+          "${kBaseUrl}movie/$id?api_key=$apiKey&append_to_response=release_dates";
       final response = await _tmdbGet(url);
       if (response != null && response.statusCode == 200) {
-        final item = json.decode(response.body);
+        final item = json.decode(response.body) as Map<String, dynamic>;
         movie = MovieDetails.fromJson(item);
+        movie.certification = _extractMovieCertification(
+          item['release_dates'],
+          regionCode,
+        );
       }
     } catch (err) {
       debugPrint(err.toString());
     }
     return movie;
+  }
+
+  static String _extractMovieCertification(
+      dynamic releaseDatesPayload, String regionCode) {
+    if (releaseDatesPayload is! Map) return '';
+    final results = releaseDatesPayload['results'];
+    if (results is! List) return '';
+
+    String findForRegion(String code) {
+      for (final entry in results) {
+        if (entry is Map &&
+            (entry['iso_3166_1'] ?? '').toString().toUpperCase() ==
+                code.toUpperCase()) {
+          final dates = entry['release_dates'];
+          if (dates is List) {
+            for (final d in dates) {
+              if (d is Map) {
+                final cert = (d['certification'] ?? '').toString().trim();
+                if (cert.isNotEmpty) return cert;
+              }
+            }
+          }
+        }
+      }
+      return '';
+    }
+
+    final regional = findForRegion(regionCode);
+    if (regional.isNotEmpty) return regional;
+    final us = findForRegion('US');
+    if (us.isNotEmpty) return us;
+    return findForRegion('IN');
   }
 
   ///
@@ -266,8 +309,8 @@ class MovieRepo {
         var movieList = item['results'] as List;
         if (movieList.isNotEmpty) {
           for (var i in movieList) {
-            if (i['backdrop_path'] != null && i['poster_path'] != null) {
-              list.add(TvShow.fromJson(i, type));
+            if (i is Map && i['poster_path'] != null) {
+              list.add(TvShow.fromJson(Map<String, dynamic>.from(i), type));
             }
           }
         }
@@ -305,19 +348,121 @@ class MovieRepo {
     return await getTvShowsResultsList(url, TvShowType.similar);
   }
 
-  static Future<TvShowDetails?> getTvShowDetails(int id) async {
+  static Future<TvShowDetails?> getTvShowDetails(int id,
+      {String regionCode = 'IN'}) async {
     TvShowDetails? show;
     try {
-      var url = "${kBaseUrl}tv/$id?api_key=$apiKey";
+      var url =
+          "${kBaseUrl}tv/$id?api_key=$apiKey&append_to_response=content_ratings";
       final response = await _tmdbGet(url);
       if (response != null && response.statusCode == 200) {
-        final item = json.decode(response.body);
+        final item = json.decode(response.body) as Map<String, dynamic>;
         show = TvShowDetails.fromJson(item);
+        show.certification = _extractTvCertification(
+          item['content_ratings'],
+          regionCode,
+        );
       }
     } catch (err) {
       debugPrint(err.toString());
     }
     return show;
+  }
+
+  static String _extractTvCertification(
+      dynamic ratingsPayload, String regionCode) {
+    if (ratingsPayload is! Map) return '';
+    final results = ratingsPayload['results'];
+    if (results is! List) return '';
+
+    String findForRegion(String code) {
+      for (final entry in results) {
+        if (entry is Map &&
+            (entry['iso_3166_1'] ?? '').toString().toUpperCase() ==
+                code.toUpperCase()) {
+          final rating = (entry['rating'] ?? '').toString().trim();
+          if (rating.isNotEmpty) return rating;
+        }
+      }
+      return '';
+    }
+
+    final regional = findForRegion(regionCode);
+    if (regional.isNotEmpty) return regional;
+    return findForRegion('US');
+  }
+
+  static Future<TvSeasonDetails?> getTvSeasonDetails(
+      int tvId, int seasonNumber) async {
+    final url = "${kBaseUrl}tv/$tvId/season/$seasonNumber?api_key=$apiKey";
+    try {
+      final response = await _tmdbGet(url);
+      if (response != null && response.statusCode == 200) {
+        final item = json.decode(response.body) as Map<String, dynamic>;
+        return TvSeasonDetails.fromJson(item);
+      }
+    } catch (err) {
+      debugPrint('getTvSeasonDetails failed: $err');
+    }
+    return null;
+  }
+
+  static Future<MediaImagesModel> getMediaImages(int id, String show) async {
+    final mediaType = show == 'tv' ? 'tv' : 'movie';
+    final url =
+        "$kBaseUrl$mediaType/$id/images?api_key=$apiKey&include_image_language=en,null";
+    try {
+      final response = await _tmdbGet(url);
+      if (response != null && response.statusCode == 200) {
+        final item = json.decode(response.body) as Map<String, dynamic>;
+        return MediaImagesModel.fromJson(item);
+      }
+    } catch (err) {
+      debugPrint('getMediaImages failed: $err');
+    }
+    return const MediaImagesModel();
+  }
+
+  static Future<List<ReviewModel>> getReviews(int id, String show) async {
+    final mediaType = show == 'tv' ? 'tv' : 'movie';
+    final url = "$kBaseUrl$mediaType/$id/reviews?api_key=$apiKey";
+    final reviews = <ReviewModel>[];
+    try {
+      final response = await _tmdbGet(url);
+      if (response != null && response.statusCode == 200) {
+        final item = json.decode(response.body) as Map<String, dynamic>;
+        final rawList = item['results'];
+        if (rawList is List) {
+          for (final r in rawList) {
+            if (r is Map) {
+              final model =
+                  ReviewModel.fromJson(Map<String, dynamic>.from(r));
+              if (model.content.isNotEmpty) {
+                reviews.add(model);
+              }
+            }
+          }
+        }
+      }
+    } catch (err) {
+      debugPrint('getReviews failed: $err');
+    }
+    return reviews;
+  }
+
+  static Future<MovieCollectionDetails?> getCollectionDetails(
+      int collectionId) async {
+    final url = "${kBaseUrl}collection/$collectionId?api_key=$apiKey";
+    try {
+      final response = await _tmdbGet(url);
+      if (response != null && response.statusCode == 200) {
+        final item = json.decode(response.body) as Map<String, dynamic>;
+        return MovieCollectionDetails.fromJson(item);
+      }
+    } catch (err) {
+      debugPrint('getCollectionDetails failed: $err');
+    }
+    return null;
   }
 
   static Future<CreditsModel> getCreditsList(int id, String show) async {
@@ -440,9 +585,36 @@ class MovieRepo {
   }
 
   static Future<List<TvShow>> searchTvShow(String query) async {
+    if (query.trim().isEmpty) return <TvShow>[];
     var url =
-        "${kBaseUrl}search/tv?api_key=$apiKey&query=${Uri.encodeQueryComponent(query)}";
+        "${kBaseUrl}search/tv?api_key=$apiKey&query=${Uri.encodeQueryComponent(query.trim())}";
     return await getTvShowsResultsList(url, TvShowType.search);
+  }
+
+  static Future<List<Actor>> searchActors(String query) async {
+    if (query.trim().isEmpty) return <Actor>[];
+    final url =
+        "${kBaseUrl}search/person?api_key=$apiKey&query=${Uri.encodeQueryComponent(query.trim())}";
+    final actors = <Actor>[];
+    try {
+      final response = await _tmdbGet(url);
+      if (response != null && response.statusCode == 200) {
+        final item = json.decode(response.body) as Map<String, dynamic>;
+        final rawResults = item['results'];
+        if (rawResults is List) {
+          for (final entry in rawResults) {
+            if (entry is Map) {
+              final map = Map<String, dynamic>.from(entry);
+              map['character'] = (map['known_for_department'] ?? '').toString();
+              actors.add(Actor.fromJson(map));
+            }
+          }
+        }
+      }
+    } catch (err) {
+      debugPrint('searchActors failed: $err');
+    }
+    return actors;
   }
 
   static Future<ActorDetailsModel?> getActorDetails(int id) async {
@@ -474,9 +646,7 @@ class MovieRepo {
         var movieList = item['cast'] as List;
         if (movieList.isNotEmpty) {
           for (var i in movieList) {
-            if (i['backdrop_path'] != null &&
-                i['poster_path'] != null &&
-                i['genre_ids'] != null) {
+            if (i['poster_path'] != null) {
               list.add(Movie.fromJson(i, MovieType.filmography));
             }
           }
@@ -484,9 +654,7 @@ class MovieRepo {
         movieList = item['crew'] as List;
         if (movieList.isNotEmpty) {
           for (var i in movieList) {
-            if (i['backdrop_path'] != null &&
-                i['poster_path'] != null &&
-                i['genre_ids'] != null) {
+            if (i['poster_path'] != null) {
               list.add(Movie.fromJson(i, MovieType.filmography));
             }
           }
@@ -497,6 +665,159 @@ class MovieRepo {
     }
 
     return list.uniqueList(MovieType.filmography);
+  }
+
+  static Future<List<TvShow>> getActorTvShows(int id) async {
+    final url = '${kBaseUrl}person/$id/tv_credits?api_key=$apiKey';
+    final List<TvShow> list = [];
+    try {
+      final response = await _tmdbGet(url);
+      if (response != null && response.statusCode == 200) {
+        final item = json.decode(response.body) as Map<String, dynamic>;
+        for (final section in ['cast', 'crew']) {
+          final raw = item[section];
+          if (raw is List) {
+            for (final entry in raw) {
+              if (entry is Map && entry['poster_path'] != null) {
+                list.add(
+                  TvShow.fromJson(
+                    Map<String, dynamic>.from(entry),
+                    TvShowType.filmography,
+                  ),
+                );
+              }
+            }
+          }
+        }
+      }
+    } catch (err) {
+      debugPrint('getActorTvShows failed: $err');
+    }
+    return list.toSet().toList();
+  }
+
+  static Future<List<Movie>> discoverMovies(
+    DiscoverFilter filter,
+    String regionCode, {
+    int page = 1,
+  }) async {
+    final effectiveRegion =
+        regionCode.trim().isNotEmpty ? regionCode.trim() : 'IN';
+    final params = <String, String>{
+      'api_key': apiKey,
+      'include_adult': 'false',
+      'include_video': 'false',
+      'page': page.toString(),
+      'sort_by': filter.sortBy,
+      'watch_region': effectiveRegion,
+    };
+
+    if (filter.watchProviderIds != null &&
+        filter.watchProviderIds!.isNotEmpty) {
+      params['with_watch_providers'] = filter.watchProviderIds!;
+      params['with_watch_monetization_types'] = 'flatrate|free|ads|rent|buy';
+    }
+    if (filter.originalLanguage != null &&
+        filter.originalLanguage!.isNotEmpty) {
+      params['with_original_language'] = filter.originalLanguage!;
+    }
+    if (filter.releaseYear != null) {
+      params['primary_release_year'] = filter.releaseYear.toString();
+    }
+    if (filter.minRating > 0) {
+      params['vote_average.gte'] = filter.minRating.toStringAsFixed(1);
+      params['vote_count.gte'] = '30';
+    } else if (filter.sortBy == 'vote_average.desc') {
+      params['vote_count.gte'] = '150';
+    }
+    if (filter.genreId != null && filter.genreId != 0) {
+      params['with_genres'] = filter.genreId.toString();
+    }
+
+    final uri = Uri.parse('${kBaseUrl}discover/movie')
+        .replace(queryParameters: params);
+    try {
+      final response = await _tmdbGet(uri.toString());
+      if (response != null && response.statusCode == 200) {
+        final item = json.decode(response.body) as Map<String, dynamic>;
+        return _parseMovieList(item['results'], MovieType.discover);
+      }
+    } catch (err) {
+      debugPrint('discoverMovies failed: $err');
+    }
+    return <Movie>[];
+  }
+
+  static Future<List<TvShow>> discoverTvShows(
+    DiscoverFilter filter,
+    String regionCode, {
+    int page = 1,
+  }) async {
+    final effectiveRegion =
+        regionCode.trim().isNotEmpty ? regionCode.trim() : 'IN';
+    String tvSort = filter.sortBy;
+    if (tvSort == 'primary_release_date.desc') {
+      tvSort = 'first_air_date.desc';
+    } else if (tvSort == 'revenue.desc') {
+      tvSort = 'popularity.desc';
+    }
+
+    final params = <String, String>{
+      'api_key': apiKey,
+      'include_adult': 'false',
+      'page': page.toString(),
+      'sort_by': tvSort,
+      'watch_region': effectiveRegion,
+    };
+
+    if (filter.watchProviderIds != null &&
+        filter.watchProviderIds!.isNotEmpty) {
+      params['with_watch_providers'] = filter.watchProviderIds!;
+      params['with_watch_monetization_types'] = 'flatrate|free|ads|rent|buy';
+    }
+    if (filter.originalLanguage != null &&
+        filter.originalLanguage!.isNotEmpty) {
+      params['with_original_language'] = filter.originalLanguage!;
+    }
+    if (filter.releaseYear != null) {
+      params['first_air_date_year'] = filter.releaseYear.toString();
+    }
+    if (filter.minRating > 0) {
+      params['vote_average.gte'] = filter.minRating.toStringAsFixed(1);
+      params['vote_count.gte'] = '20';
+    } else if (tvSort == 'vote_average.desc') {
+      params['vote_count.gte'] = '100';
+    }
+    if (filter.genreId != null && filter.genreId != 0) {
+      params['with_genres'] = filter.genreId.toString();
+    }
+
+    final uri =
+        Uri.parse('${kBaseUrl}discover/tv').replace(queryParameters: params);
+    try {
+      final response = await _tmdbGet(uri.toString());
+      if (response != null && response.statusCode == 200) {
+        final item = json.decode(response.body) as Map<String, dynamic>;
+        final raw = item['results'];
+        final list = <TvShow>[];
+        if (raw is List) {
+          for (final entry in raw) {
+            if (entry is Map && entry['poster_path'] != null) {
+              list.add(
+                TvShow.fromJson(
+                  Map<String, dynamic>.from(entry),
+                  TvShowType.discover,
+                ),
+              );
+            }
+          }
+        }
+        return list.toSet().toList();
+      }
+    } catch (err) {
+      debugPrint('discoverTvShows failed: $err');
+    }
+    return <TvShow>[];
   }
 
   static Future<MovieWatchProvider?> getWatchProviders(

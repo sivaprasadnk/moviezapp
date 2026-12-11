@@ -16,6 +16,18 @@ class WebApp extends StatelessWidget {
 
   final bool isMobileWeb;
 
+  String _resolveInitialRoute() {
+    final defaultRoute =
+        WidgetsBinding.instance.platformDispatcher.defaultRouteName;
+    if (defaultRoute.isNotEmpty && defaultRoute != '/') {
+      return defaultRoute;
+    }
+    if (Uri.base.fragment.isNotEmpty && Uri.base.fragment != '/') {
+      return Uri.base.fragment;
+    }
+    return HomeScreenWeb.routeName;
+  }
+
   @override
   Widget build(BuildContext context) {
     return !isMobileWeb
@@ -27,15 +39,14 @@ class WebApp extends StatelessWidget {
                   debugShowCheckedModeBanner: false,
                   title: 'MoviezApp',
                   routes: routes,
-                  onGenerateTitle: (context) {
-                    return "MoviezApp";
-                  },
+                  onGenerateTitle: (context) => "MoviezApp",
                   onGenerateRoute: generateRoute,
-                  initialRoute: HomeScreenWeb.routeName,
+                  initialRoute: _resolveInitialRoute(),
                   onUnknownRoute: (settings) {
-                    return MaterialPageRoute(builder: (_) {
-                      return const HomeScreenWeb();
-                    });
+                    return MaterialPageRoute(
+                      builder: (_) =>
+                          HomeScreenWeb(isMobileWeb: isMobileWeb),
+                    );
                   },
                   theme: ThemeData(
                     primaryColor: Colors.red,
@@ -50,8 +61,6 @@ class WebApp extends StatelessWidget {
                     };
                     return widget!;
                   },
-                  // routerConfig: routerConfig,
-                  home: HomeScreenWeb(isMobileWeb: isMobileWeb),
                 );
               },
             ),

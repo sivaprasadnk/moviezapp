@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:moviezapp/model/tvshow.complete.details.model.dart';
 import 'package:moviezapp/repo/movie/region.list.dart';
 import 'package:moviezapp/utils/extensions/build.context.extension.dart';
+import 'package:moviezapp/views/common/collection.section.dart';
+import 'package:moviezapp/views/common/media.gallery.section.dart';
+import 'package:moviezapp/views/common/reviews.section.dart';
+import 'package:moviezapp/views/common/tv.seasons.section.dart';
 import 'package:moviezapp/views/common/watch.providers.section.dart';
 import 'package:moviezapp/views/web/details/large/widgets/credit.details.dart';
 import 'package:moviezapp/views/web/details/large/widgets/similar.show.details.dart';
@@ -21,72 +25,89 @@ class TvShowDetailsLarge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final show = tvShowDetails.tvShow;
     return Column(
       children: [
         TvShowHeaderDetails(
           tvShowDetails: tvShowDetails,
         ),
-        FutureBuilder(
-          future: Future.delayed(const Duration(seconds: 1)),
-          builder: (context, snapshot) {
-            return Padding(
-              padding: EdgeInsets.symmetric(horizontal: context.width * 0.1),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 15),
-                  StreamingNetworkDetails(
-                    id: tvShowDetails.tvShow.id,
-                    networkPath: tvShowDetails.tvShow.networkPath,
-                    networks: tvShowDetails.tvShow.networks,
-                  ),
-                  if (tvShowDetails.provider != null &&
-                      tvShowDetails.provider!.hasAnyProviders) ...[
-                    const SizedBox(height: 30),
-                    WatchProvidersSection(
-                      provider: tvShowDetails.provider,
-                      title: tvShowDetails.tvShow.name,
-                      regionName: context.moviesProvider.selectedRegion,
-                      regionCode:
-                          context.moviesProvider.selectedRegion.regionCode,
-                      isWeb: true,
-                    ),
-                  ],
-                  const SizedBox(height: 40),
-                  OverviewDetails(
-                    overview: tvShowDetails.overview,
-                  ),
-                  const SizedBox(height: 40),
-                  CreditDetails(
-                    actorsList: tvShowDetails.actorsList,
-                    crewList: tvShowDetails.crewList,
-                  ),
-                  const SizedBox(height: 40),
-                  const VideoDetails(
-                    videosList: [],
-                  ),
-                  const SizedBox(height: 20),
-                  const SimilarShowDetails(),
-                  const CopyrightText(),
-                ],
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: context.width * 0.1),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 18),
+              BoxOfficeInfoStrip(
+                certification: show.certification,
+                status: show.status,
+                tagline: show.tagline,
+                language: show.language,
+                seasonsCount: show.numberOfSeasons,
+                episodesCount: show.numberOfEpisodes,
               ),
-            );
-          },
+              const SizedBox(height: 16),
+              StreamingNetworkDetails(
+                id: show.id,
+                networkPath: show.networkPath,
+                networks: show.networks,
+              ),
+              if (tvShowDetails.provider != null &&
+                  tvShowDetails.provider!.hasAnyProviders) ...[
+                const SizedBox(height: 30),
+                WatchProvidersSection(
+                  provider: tvShowDetails.provider,
+                  title: show.name,
+                  regionName: context.moviesProvider.selectedRegion,
+                  regionCode:
+                      context.moviesProvider.selectedRegion.regionCode,
+                  isWeb: true,
+                ),
+              ],
+              const SizedBox(height: 36),
+              OverviewDetails(
+                overview: tvShowDetails.overview,
+              ),
+              if (show.seasons.isNotEmpty) ...[
+                const SizedBox(height: 40),
+                TvSeasonsSection(
+                  tvId: show.id,
+                  seasons: show.seasons,
+                ),
+              ],
+              if (tvShowDetails.actorsList.isNotEmpty ||
+                  tvShowDetails.crewList.isNotEmpty) ...[
+                const SizedBox(height: 40),
+                CreditDetails(
+                  actorsList: tvShowDetails.actorsList,
+                  crewList: tvShowDetails.crewList,
+                ),
+              ],
+              if (tvShowDetails.videoList.isNotEmpty) ...[
+                const SizedBox(height: 40),
+                VideoDetails(
+                  videosList: tvShowDetails.videoList,
+                ),
+              ],
+              if (tvShowDetails.images.hasAny) ...[
+                const SizedBox(height: 40),
+                MediaGallerySection(
+                  images: tvShowDetails.images,
+                  mediaTitle: show.name,
+                ),
+              ],
+              if (tvShowDetails.reviews.isNotEmpty) ...[
+                const SizedBox(height: 40),
+                ReviewsSection(
+                  reviews: tvShowDetails.reviews,
+                ),
+              ],
+              const SizedBox(height: 30),
+              const SimilarShowDetails(),
+              const CopyrightText(),
+            ],
+          ),
         ),
       ],
     );
   }
-
-  // Future<Size> _getImageSize(String imageUrl) {
-  //   Completer<Size> completer = Completer();
-  //   NetworkImage(imageUrl).resolve(const ImageConfiguration()).addListener(
-  //     ImageStreamListener(
-  //       (ImageInfo info, bool _) {
-  //         completer.complete(
-  //             Size(info.image.width.toDouble(), info.image.height.toDouble()));
-  //       },
-  //     ),
-  //   );
-  //   return completer.future;
-  // }
 }

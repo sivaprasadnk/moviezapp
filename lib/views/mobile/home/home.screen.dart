@@ -7,6 +7,7 @@ import 'package:moviezapp/provider/app.provider.dart';
 import 'package:moviezapp/utils/extensions/build.context.extension.dart';
 import 'package:moviezapp/views/mobile/bottom.nav.bar.dart';
 import 'package:moviezapp/views/mobile/home/page/bookmarks/bookmarks.dart';
+import 'package:moviezapp/views/mobile/home/page/discover/discover.screen.dart';
 import 'package:moviezapp/views/mobile/home/page/movie.list/movie.list.screen.dart';
 import 'package:moviezapp/views/mobile/home/page/profile/profile.screen.dart';
 import 'package:moviezapp/views/mobile/home/page/search/search.screen.dart';
@@ -82,6 +83,7 @@ class _HomeScreenMobileState extends State<HomeScreenMobile> {
     if (context.moviesProvider.updateData) {
       Future.wait([
         context.moviesProvider.getMovieGenres(),
+        context.moviesProvider.getTVGenres(),
         context.moviesProvider.getMoviesList(),
       ]);
     }
@@ -132,10 +134,12 @@ class _HomeScreenMobileState extends State<HomeScreenMobile> {
                 case 0:
                   return const MovieListScreen();
                 case 1:
-                  return const SearchScreen();
+                  return const DiscoverScreenMobile();
                 case 2:
-                  return const BookmarkScreen();
+                  return const SearchScreen();
                 case 3:
+                  return const BookmarkScreen();
+                case 4:
                   return const ProfileScreen();
               }
               return const SizedBox.shrink();

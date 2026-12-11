@@ -1,6 +1,16 @@
 import 'package:moviezapp/repo/movie/end.points.dart';
 
-enum TvShowType { trending, popular, airingToday, similar, topRated, search }
+enum TvShowType {
+  trending,
+  popular,
+  airingToday,
+  similar,
+  topRated,
+  search,
+  bookmarks,
+  filmography,
+  discover,
+}
 
 class TvShow {
   String name;
@@ -10,6 +20,8 @@ class TvShow {
   List<int> genreIdList;
   double voteAverage;
   TvShowType tvShowType;
+  String releaseDate;
+
   TvShow({
     required this.name,
     required this.id,
@@ -18,35 +30,65 @@ class TvShow {
     required this.genreIdList,
     required this.voteAverage,
     required this.tvShowType,
+    this.releaseDate = "",
   });
 
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TvShow &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name;
+
+  @override
+  int get hashCode => id.hashCode ^ name.hashCode;
+
   factory TvShow.fromJson(Map<String, dynamic> json, TvShowType type) {
-    var vote = json['vote_average'];
-    if (vote.runtimeType == int) {
-      vote = (vote as int).toDouble();
-    }
+    final rawVote = json['vote_average'];
+    final double vote = rawVote is num ? rawVote.toDouble() : 0.0;
+
+    final rawBackdrop = (json['backdrop_path'] ?? '').toString();
+    final backdropImage = rawBackdrop.isNotEmpty
+        ? (rawBackdrop.startsWith('http')
+            ? rawBackdrop
+            : '$kOriginalImageBaseUrl$rawBackdrop')
+        : '';
+
+    final rawPoster = (json['poster_path'] ?? '').toString();
+    final posterImage = rawPoster.isNotEmpty
+        ? (rawPoster.startsWith('http')
+            ? rawPoster
+            : '$kImageBaseUrl$rawPoster')
+        : '';
+
+    final rawGenres = json['genre_ids'];
+    final genreIds = rawGenres is List
+        ? rawGenres.whereType<num>().map((e) => e.toInt()).toList()
+        : <int>[];
+
     return TvShow(
-      id: json['id'],
-      backdropPath: kOriginalImageBaseUrl + json['backdrop_path'],
-      posterPath: kImageBaseUrl + json['poster_path'],
-      genreIdList: (json['genre_ids'] as List).map((e) => e as int).toList(),
-      name: json['name'] ?? "",
+      id: (json['id'] as num).toInt(),
+      backdropPath: backdropImage,
+      posterPath: posterImage,
+      genreIdList: genreIds,
+      name: (json['name'] ?? json['original_name'] ?? '').toString(),
       voteAverage: vote,
       tvShowType: type,
-      // voteAverage: json['vote_average'],
+      releaseDate: (json['first_air_date'] ?? '').toString(),
     );
   }
+
   Map<String, dynamic> toMap() {
-    final result = <String, dynamic>{};
-
-    result.addAll({'id': id});
-    result.addAll({'backdrop_path': backdropPath});
-    result.addAll({'poster_path': posterPath});
-    result.addAll({'name': name});
-    result.addAll({'vote_average': voteAverage});
-    result.addAll({'tvshow_type': tvShowType});
-
-    return result;
+    return <String, dynamic>{
+      'id': id,
+      'backdrop_path': backdropPath,
+      'poster_path': posterPath,
+      'name': name,
+      'vote_average': voteAverage,
+      'tvshow_type': tvShowType.name,
+      'first_air_date': releaseDate,
+    };
   }
 }
 

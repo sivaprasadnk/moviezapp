@@ -10,8 +10,10 @@ import 'package:moviezapp/utils/string.constants.dart';
 import 'package:moviezapp/views/common/bookmark.list.menu.dart';
 import 'package:moviezapp/views/common/common.button.dart';
 import 'package:moviezapp/views/common/google.playstore.button.dart';
+import 'package:moviezapp/views/common/release.reminders.dialog.dart';
 import 'package:moviezapp/views/common/section.title.dart';
 import 'package:moviezapp/views/mobile/home/page/profile/widgets/profile.menu.card.dart';
+import 'package:moviezapp/views/web/discover/discover.screen.web.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -95,6 +97,25 @@ class WebDrawer extends StatelessWidget {
                     ),
               const SizedBox(height: 38),
               const BookmarkListMenu(),
+              const SizedBox(height: 12),
+              ProfileMenuCard(
+                title: 'Discover & OTT Filters',
+                icon: Icons.explore,
+                isImplemented: true,
+                onTap: () {
+                  context.pop();
+                  Navigator.pushNamed(context, DiscoverScreenWeb.routeName);
+                },
+              ),
+              const SizedBox(height: 12),
+              ProfileMenuCard(
+                title: 'Release Reminders',
+                icon: Icons.notifications_active_outlined,
+                isImplemented: true,
+                onTap: () {
+                  ReleaseRemindersDialog.show(context, isWeb: true);
+                },
+              ),
               const SizedBox(height: 12),
               Consumer<AppProvider>(builder: (_, provider, __) {
                 var isDark = provider.selectedBrightness == Brightness.dark;

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:moviezapp/model/movie.dart';
 import 'package:moviezapp/model/tv.shows.dart';
-// import 'package:go_router/go_router.dart';
 import 'package:moviezapp/provider/movies.provider.dart';
 import 'package:moviezapp/utils/extensions/string.extensions.dart';
 import 'package:moviezapp/views/common/custom.cache.image.dart';
@@ -14,7 +13,7 @@ import 'package:provider/provider.dart';
 
 class MovieCard extends StatefulWidget {
   const MovieCard({
-    Key? key,
+    super.key,
     required this.poster,
     required this.name,
     required this.vote,
@@ -27,8 +26,7 @@ class MovieCard extends StatefulWidget {
     this.isWeb = false,
     this.imageHeight = 155,
     this.imageWidth = 100,
-    // required this.voteAverage,
-  }) : super(key: key);
+  });
 
   final String poster;
   final String name;
@@ -52,7 +50,7 @@ class _MovieCardState extends State<MovieCard> {
   @override
   void initState() {
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
-      Future.delayed(const Duration(seconds: 1)).then((value) {
+      Future.delayed(const Duration(milliseconds: 600)).then((value) {
         if (mounted) {
           setState(() {
             showRating = true;
@@ -61,6 +59,34 @@ class _MovieCardState extends State<MovieCard> {
       });
     });
     super.initState();
+  }
+
+  Movie _effectiveMovie() {
+    return widget.movie ??
+        Movie(
+          title: widget.name,
+          id: widget.id,
+          backdropPath: widget.poster,
+          posterPath: widget.poster,
+          genreIdList: const [],
+          voteAverage: widget.vote,
+          movieType: MovieType.trending,
+          releaseDate: widget.releaseDate,
+        );
+  }
+
+  TvShow _effectiveTvShow() {
+    return widget.tvShow ??
+        TvShow(
+          name: widget.name,
+          id: widget.id,
+          backdropPath: widget.poster,
+          posterPath: widget.poster,
+          genreIdList: const [],
+          voteAverage: widget.vote,
+          tvShowType: TvShowType.trending,
+          releaseDate: widget.releaseDate,
+        );
   }
 
   @override
@@ -74,57 +100,35 @@ class _MovieCardState extends State<MovieCard> {
       builder: (_, provider, __) {
         return GestureDetector(
           onTap: () async {
-            // Dialogs.showLoader(context: context);
-            // provider.clearDetails();
             if (!widget.isWeb) {
               if (widget.isMovie) {
-                // provider.getMovieDetails(widget.id).then((value) async {
-                //   // context.pop();
-                //   Navigator.pop(context);
-
-                // });
-                debugPrint('@@');
-                provider.updateMovie(widget.movie!);
-                debugPrint('@@ 1');
-
+                provider.updateMovie(_effectiveMovie());
                 Navigator.pushNamed(
                   context,
                   MovieDetailsScreen.routeName,
                   arguments: widget.id,
                 );
               } else {
-                provider.getTvShowDetails(widget.id).then((value) async {
-                  Navigator.pop(context);
-
-                  Navigator.pushNamed(
-                    context,
-                    TvShowDetailsScreen.routeName,
-                  );
-                });
+                provider.updateSelectedTvShow(_effectiveTvShow());
+                Navigator.pushNamed(
+                  context,
+                  TvShowDetailsScreen.routeName,
+                  arguments: widget.id,
+                );
               }
             } else {
-              debugPrint('id :: ${widget.id}');
               if (widget.isMovie) {
-                provider.updateMovie(widget.movie!);
+                provider.updateMovie(_effectiveMovie());
                 Navigator.pushNamed(
                   context,
                   MovieDetailsScreenWeb.routeName.getRouteWithId(widget.id),
                 );
               } else {
-                provider.updateSelectedTvShow(widget.tvShow!);
+                provider.updateSelectedTvShow(_effectiveTvShow());
                 Navigator.pushNamed(
                   context,
                   TvShowDetailsScreenWeb.routeName.getRouteWithId(widget.id),
                 );
-                // provider.getTvShowDetails(widget.id).then((value) async {
-                //   // context.pop();
-                //   Navigator.pop(context);
-
-                //   Navigator.pushNamed(
-                //     context,
-                //     TvShowDetailsScreenWeb.routeName,
-                //   );
-                // });
               }
             }
           },
@@ -186,16 +190,19 @@ class _MovieCardState extends State<MovieCard> {
                       ],
                     ),
               const SizedBox(height: 5),
-              if (showRating)
-                if (widget.releaseDate.isNotEmpty)
-                  Flexible(
-                    child: Text(
-                      "  ${widget.releaseDate.formatedDateString}",
-                      style: const TextStyle(
-                        fontSize: 13,
-                      ),
+              if (showRating &&
+                  widget.releaseDate.isNotEmpty &&
+                  widget.releaseDate.split('-').length >= 3)
+                Flexible(
+                  child: Text(
+                    "  ${widget.releaseDate.formatedDateString}",
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
                     ),
-                  )
+                  ),
+                ),
             ],
           ),
         );

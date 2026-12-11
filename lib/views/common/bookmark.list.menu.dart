@@ -19,9 +19,8 @@ class _BookmarkListMenuState extends State<BookmarkListMenu> {
   void initState() {
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) async {
       if (!context.isChromeApp) {
-        if (!context.isGuestUser) {
-          count = (await context.userProvider.getBookmarksCount());
-        }
+        count = await context.userProvider
+            .getBookmarksCount(isGuest: context.isGuestUser);
         if (mounted) {
           setState(() {});
         }
@@ -33,35 +32,25 @@ class _BookmarkListMenuState extends State<BookmarkListMenu> {
   @override
   Widget build(BuildContext context) {
     return ProfileMenuCard(
-      title: 'Favourites List',
-      icon: Icons.bookmark,
+      title: 'My Lists (Favs / Watchlist)',
+      icon: Icons.bookmarks,
       isCountItem: true,
-      count: context.isGuestUser ? 0 : count,
+      count: count,
       isImplemented: true,
       onTap: () async {
-        if (!context.isGuestUser) {
-          context.userProvider.clearList();
-          Dialogs.showLoader(context: context);
-          await context.userProvider
-              .getBookmarkedMovies(context)
-              .then((value) async {
-            await context.userProvider
-                .getBookmarkedShows(context)
-                .then((value) {
-              context.pop();
-              if (context.isMobileApp) {
-                Navigator.pushNamed(context, BookmarkListScreen.routeName);
-              } else {
-                Navigator.pushNamed(context, BookmarkScreenWeb.routeName);
-              }
-            });
-          });
+        if (context.isChromeApp) {
+          context.showErrorToast('Use website / app to view saved lists!');
+          return;
+        }
+        Dialogs.showLoader(context: context);
+        await context.userProvider
+            .loadAllSavedLists(isGuest: context.isGuestUser);
+        if (!context.mounted) return;
+        context.pop();
+        if (context.isMobileApp) {
+          Navigator.pushNamed(context, BookmarkListScreen.routeName);
         } else {
-          if (context.isChromeApp) {
-            context.showErrorToast('Use website / app  to view favourites !');
-          } else {
-            context.showErrorToast('Login to view favourites !');
-          }
+          Navigator.pushNamed(context, BookmarkScreenWeb.routeName);
         }
       },
     );

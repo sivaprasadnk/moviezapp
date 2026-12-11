@@ -9,6 +9,7 @@ enum MovieType {
   search,
   bookmarks,
   filmography,
+  discover,
 }
 
 class Movie {

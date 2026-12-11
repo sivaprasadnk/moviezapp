@@ -25,21 +25,19 @@ class _MovieHeaderDetailsState extends State<MovieHeaderDetails> {
 
   @override
   void initState() {
-    Future.delayed(const Duration(seconds: 1)).then((value) async {
-      if (context.isGuestUser) {
-        _isVisible = true;
-        setState(() {});
-      } else {
-        await context.userProvider
-            .checkIfMovieBookmarked(context.movieId)
-            .then((value) {
-          isBookmarked = value;
-          _isVisible = true;
-          setState(() {});
-        });
-      }
-    });
     super.initState();
+    isBookmarked = widget.movieDetails.isFavourite;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final value = await context.userProvider.checkIfMovieBookmarked(
+        widget.movieDetails.movie.id,
+        isGuest: context.isGuestUser,
+      );
+      if (!mounted) return;
+      setState(() {
+        isBookmarked = value;
+        _isVisible = true;
+      });
+    });
   }
 
   @override
